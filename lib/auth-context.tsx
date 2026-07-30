@@ -64,7 +64,7 @@ function getAuthErrorMessage(code: string): string {
     case 'auth/network-request-failed':
       return 'Network error. Please check your connection and try again.';
     default:
-      return 'An unexpected error occurred. Please try again.';
+      return `An unexpected error occurred (${code}). Please try again.`;
   }
 }
 
@@ -295,9 +295,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await signInWithEmailAndPassword(auth, email, password);
       setShowLoginModal(false);
       router.push('/dashboard');
-    } catch (error: unknown) {
-      const code = (error as { code?: string }).code || '';
-      throw new Error(getAuthErrorMessage(code));
+    } catch (error: any) {
+      console.error('SignIn Error:', error);
+      const code = error.code || '';
+      throw new Error(getAuthErrorMessage(code) + (error.message ? ` - ${error.message}` : ''));
     }
   }, []);
 
@@ -321,9 +322,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(newProfile);
       setShowLoginModal(false);
       router.push('/dashboard');
-    } catch (error: unknown) {
-      const code = (error as { code?: string }).code || '';
-      throw new Error(getAuthErrorMessage(code));
+    } catch (error: any) {
+      console.error('SignUp Error:', error);
+      const code = error.code || '';
+      throw new Error(getAuthErrorMessage(code) + (error.message ? ` - ${error.message}` : ''));
     }
   }, []);
 
@@ -360,9 +362,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       setShowLoginModal(false);
       router.push('/dashboard');
-    } catch (error: unknown) {
-      const code = (error as { code?: string }).code || '';
-      throw new Error(getAuthErrorMessage(code));
+    } catch (error: any) {
+      console.error('Google SignIn Error:', error);
+      const code = error.code || '';
+      throw new Error(getAuthErrorMessage(code) + (error.message ? ` - ${error.message}` : ''));
     }
   }, []);
 
