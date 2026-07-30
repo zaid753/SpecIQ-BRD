@@ -7,7 +7,11 @@ export async function GET(request: NextRequest) {
 
   const clientId = process.env.GMAIL_CLIENT_ID;
   const clientSecret = process.env.GMAIL_CLIENT_SECRET;
-  const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/auth/gmail/callback`;
+  let appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  if (appUrl && !appUrl.startsWith('http')) {
+    appUrl = `https://${appUrl}`;
+  }
+  const redirectUri = `${appUrl}/api/auth/gmail/callback`;
 
   // HTML response helper to send data back to popup opener
   const sendToOpener = (payload: any) => {
