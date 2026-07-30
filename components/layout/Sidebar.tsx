@@ -131,61 +131,55 @@ export default function Sidebar() {
 
       {/* User Section */}
       {user && (
-        <div className="mt-auto p-4 border-t border-gray-200/50 dark:border-white/[0.05] bg-gradient-to-b from-transparent to-gray-50/50 dark:to-black/20">
+        <div className={cn(
+          "mt-auto p-4 border-t border-gray-200/50 dark:border-white/[0.05] bg-gradient-to-b from-transparent to-gray-50/50 dark:to-black/20 flex gap-2 items-center",
+          collapsed ? "flex-col" : "flex-row"
+        )}>
           <Link
             href="/profile"
             className={cn(
-              'group/user relative flex w-full items-center gap-3 rounded-2xl p-2 transition-all duration-300 hover:bg-gray-100/80 dark:hover:bg-white/5 cursor-pointer',
-              collapsed && 'justify-center'
+              'group/user flex-1 min-w-0 flex items-center gap-3 rounded-2xl p-2 transition-all duration-300 hover:bg-gray-100/80 dark:hover:bg-white/5 cursor-pointer',
+              collapsed && 'justify-center w-full'
             )}
+            title="Go to Profile"
           >
             {user.photoURL && !imgError ? (
               <img
                 src={user.photoURL}
-                alt={user.displayName}
+                alt={user.displayName || 'User'}
                 referrerPolicy="no-referrer"
                 onError={() => setImgError(true)}
                 className="w-10 h-10 rounded-xl object-cover shadow-sm flex-shrink-0 ring-2 ring-transparent group-hover/user:ring-indigo-500/50 transition-all"
               />
             ) : (
               <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-gray-800 to-gray-900 dark:from-gray-700 dark:to-gray-800 flex items-center justify-center text-white text-sm font-semibold flex-shrink-0 shadow-inner ring-2 ring-transparent group-hover/user:ring-indigo-500/50 transition-all">
-                {user.displayName?.charAt(0)?.toUpperCase() || 'U'}
+                {user.displayName?.charAt(0)?.toUpperCase() || user.email?.charAt(0)?.toUpperCase() || 'U'}
               </div>
             )}
             
             {!collapsed && (
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate">
-                  {user.displayName}
+                  {user.displayName || 'User'}
                 </p>
                 <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
                   {user.email}
                 </p>
               </div>
             )}
-
-            {/* Logout Button (Hidden until hover) */}
-            {!collapsed && (
-              <button
-                onClick={(e) => { e.preventDefault(); e.stopPropagation(); signOut(); }}
-                className="opacity-0 group-hover/user:opacity-100 -translate-x-2 group-hover/user:translate-x-0 transition-all duration-300 p-2 text-gray-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-lg"
-                title="Sign Out"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            )}
-
-            {/* Collapsed Logout */}
-            {collapsed && (
-               <button
-                onClick={(e) => { e.preventDefault(); e.stopPropagation(); signOut(); }}
-                className="absolute inset-0 flex items-center justify-center bg-gray-900/90 text-rose-400 opacity-0 group-hover/user:opacity-100 transition-opacity rounded-xl"
-                title="Sign Out"
-               >
-                 <LogOut className="w-5 h-5" />
-               </button>
-            )}
           </Link>
+
+          {/* Logout Button (Permanent) */}
+          <button
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); signOut(); }}
+            className={cn(
+              "p-2.5 text-gray-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-xl transition-all duration-300",
+              collapsed && "w-full flex justify-center mt-1"
+            )}
+            title="Sign Out"
+          >
+            <LogOut className={cn("flex-shrink-0", collapsed ? "w-5 h-5" : "w-4 h-4")} />
+          </button>
         </div>
       )}
 
