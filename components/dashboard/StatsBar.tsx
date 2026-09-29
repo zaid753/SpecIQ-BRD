@@ -56,7 +56,7 @@ export default function StatsBar({
     },
     {
       label: 'Last Generated',
-      value: lastGenerated ? formatRelativeTime(lastGenerated) : 'Never',
+      value: lastGenerated && lastGenerated !== 'Never' ? formatRelativeTime(lastGenerated) : 'Never',
       icon: Clock,
       iconBg: 'bg-emerald-100 dark:bg-emerald-900/40',
       iconColor: 'text-emerald-600 dark:text-emerald-400',

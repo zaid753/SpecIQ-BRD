@@ -16,6 +16,9 @@ import {
   Trash2,
   Plus,
   Users,
+  Kanban,
+  BookOpen,
+  Database,
 } from 'lucide-react';
 import { cn, generateId } from '@/lib/utils';
 import { useBRDStore } from '@/lib/brd-store';
@@ -29,7 +32,7 @@ interface IngestPanelProps {
   onContinue: () => void;
 }
 
-type TabKey = 'files' | 'paste' | 'gmail' | 'slack' | 'transcripts';
+type TabKey = 'files' | 'paste' | 'gmail' | 'slack' | 'confluence' | 'jira' | 'transcripts';
 
 interface TabItem {
   key: TabKey;
@@ -42,6 +45,8 @@ const tabs: TabItem[] = [
   { key: 'paste', label: 'Paste Text', icon: ClipboardPaste },
   { key: 'gmail', label: 'Gmail', icon: Mail },
   { key: 'slack', label: 'Slack', icon: MessageSquare },
+  { key: 'confluence', label: 'Confluence', icon: BookOpen },
+  { key: 'jira', label: 'Jira', icon: Kanban },
   { key: 'transcripts', label: 'Meeting Transcripts', icon: Mic },
 ];
 
@@ -148,37 +153,41 @@ export default function IngestPanel({ onContinue }: IngestPanelProps) {
 
   const [gmailConnected, setGmailConnected] = useState(false);
   const [slackConnected, setSlackConnected] = useState(false);
+  const [confluenceConnected, setConfluenceConnected] = useState(false);
+  const [jiraConnected, setJiraConnected] = useState(false);
+
   const [isConnectingGmail, setIsConnectingGmail] = useState(false);
   const [isConnectingSlack, setIsConnectingSlack] = useState(false);
+  const [isConnectingConfluence, setIsConnectingConfluence] = useState(false);
+  const [isConnectingJira, setIsConnectingJira] = useState(false);
 
   const [liveEmails, setLiveEmails] = useState<any[]>([]);
   const [liveSlackChannels, setLiveSlackChannels] = useState<any[]>([]);
+  const [liveConfluencePages, setLiveConfluencePages] = useState<any[]>([]);
+  const [liveJiraIssues, setLiveJiraIssues] = useState<any[]>([]);
 
   useEffect(() => {
     // Check if globally connected or have cached data
-    const hasGmailPref = user?.preferences?.integrations?.gmail;
-    const hasSlackPref = user?.preferences?.integrations?.slack;
-    
-    if (hasGmailPref) setGmailConnected(true);
-    if (hasSlackPref) setSlackConnected(true);
+    const prefs = user?.preferences?.integrations || {};
+    if (prefs.gmail) setGmailConnected(true);
+    if (prefs.slack) setSlackConnected(true);
+    if (prefs.confluence) setConfluenceConnected(true);
+    if (prefs.jira) setJiraConnected(true);
 
-    const cachedGmail = localStorage.getItem('cached_gmail_emails');
-    if (cachedGmail) {
-      try {
-        const parsed = JSON.parse(cachedGmail);
-        setLiveEmails(parsed);
-        setGmailConnected(true);
-      } catch (e) {}
-    }
+    const checkCache = (key: string, setter: any, connectedSetter: any) => {
+      const cached = localStorage.getItem(key);
+      if (cached) {
+        try {
+          setter(JSON.parse(cached));
+          connectedSetter(true);
+        } catch (e) {}
+      }
+    };
 
-    const cachedSlack = localStorage.getItem('cached_slack_channels');
-    if (cachedSlack) {
-      try {
-        const parsed = JSON.parse(cachedSlack);
-        setLiveSlackChannels(parsed);
-        setSlackConnected(true);
-      } catch (e) {}
-    }
+    checkCache('cached_gmail_emails', setLiveEmails, setGmailConnected);
+    checkCache('cached_slack_channels', setLiveSlackChannels, setSlackConnected);
+    checkCache('cached_confluence_pages', setLiveConfluencePages, setConfluenceConnected);
+    checkCache('cached_jira_issues', setLiveJiraIssues, setJiraConnected);
   }, [user]);
 
   // Paste tab state
@@ -192,6 +201,12 @@ export default function IngestPanel({ onContinue }: IngestPanelProps) {
   // Slack tab state
   const [selectedChannels, setSelectedChannels] = useState<Set<string>>(new Set());
   const [slackRange, setSlackRange] = useState('7d');
+
+  // Confluence tab state
+  const [selectedConfluencePages, setSelectedConfluencePages] = useState<Set<string>>(new Set());
+
+  // Jira tab state
+  const [selectedJiraIssues, setSelectedJiraIssues] = useState<Set<string>>(new Set());
 
   // Transcript tab state
   const [transcriptText, setTranscriptText] = useState('');
@@ -281,6 +296,92 @@ export default function IngestPanel({ onContinue }: IngestPanelProps) {
       if (popup?.closed) {
         clearInterval(timer);
         setIsConnectingSlack(false);
+        window.removeEventListener('message', handleMessage);
+      }
+    }, 500);
+  };
+
+  const handleConnectConfluence = () => {
+    setIsConnectingConfluence(true);
+    const width = 500;
+    const height = 600;
+    const left = window.screen.width / 2 - width / 2;
+    const top = window.screen.height / 2 - height / 2;
+    
+    const popup = window.open(
+      '/api/auth/confluence',
+      'Connect Confluence',
+      `width=${width},height=${height},left=${left},top=${top}`
+    );
+
+    const handleMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type === 'confluence_success') {
+        const items = event.data.pages || [];
+        setLiveConfluencePages(items);
+        setConfluenceConnected(true);
+        localStorage.setItem('cached_confluence_pages', JSON.stringify(items));
+        if (user) {
+          updateUserProfile(user.uid, { preferences: { ...(user.preferences || {}), integrations: { ...(user.preferences?.integrations || {}), confluence: true } } } as any).catch(console.error);
+        }
+        toast({ title: 'Confluence Connected', description: `Successfully loaded ${items.length || 0} pages.` });
+        window.removeEventListener('message', handleMessage);
+        setIsConnectingConfluence(false);
+      } else if (event.data?.type === 'confluence_error') {
+        toast({ title: 'Connection Failed', description: event.data.error, variant: 'destructive' });
+        window.removeEventListener('message', handleMessage);
+        setIsConnectingConfluence(false);
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    const timer = setInterval(() => {
+      if (popup?.closed) {
+        clearInterval(timer);
+        setIsConnectingConfluence(false);
+        window.removeEventListener('message', handleMessage);
+      }
+    }, 500);
+  };
+
+  const handleConnectJira = () => {
+    setIsConnectingJira(true);
+    const width = 500;
+    const height = 600;
+    const left = window.screen.width / 2 - width / 2;
+    const top = window.screen.height / 2 - height / 2;
+    
+    const popup = window.open(
+      '/api/auth/jira',
+      'Connect Jira',
+      `width=${width},height=${height},left=${left},top=${top}`
+    );
+
+    const handleMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type === 'jira_success') {
+        const items = event.data.issues || [];
+        setLiveJiraIssues(items);
+        setJiraConnected(true);
+        localStorage.setItem('cached_jira_issues', JSON.stringify(items));
+        if (user) {
+          updateUserProfile(user.uid, { preferences: { ...(user.preferences || {}), integrations: { ...(user.preferences?.integrations || {}), jira: true } } } as any).catch(console.error);
+        }
+        toast({ title: 'Jira Connected', description: `Successfully loaded ${items.length || 0} issues.` });
+        window.removeEventListener('message', handleMessage);
+        setIsConnectingJira(false);
+      } else if (event.data?.type === 'jira_error') {
+        toast({ title: 'Connection Failed', description: event.data.error, variant: 'destructive' });
+        window.removeEventListener('message', handleMessage);
+        setIsConnectingJira(false);
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    const timer = setInterval(() => {
+      if (popup?.closed) {
+        clearInterval(timer);
+        setIsConnectingJira(false);
         window.removeEventListener('message', handleMessage);
       }
     }, 500);
@@ -412,6 +513,40 @@ export default function IngestPanel({ onContinue }: IngestPanelProps) {
       }
     });
     setSelectedChannels(new Set());
+  };
+
+  const handleImportConfluence = () => {
+    selectedConfluencePages.forEach((pageId) => {
+      const page = liveConfluencePages.find((p) => p.id === pageId);
+      if (page) {
+        addIngestedContent({
+          id: generateId(),
+          type: 'confluence',
+          name: page.title,
+          content: `Space: ${page.space}\nTitle: ${page.title}\n\n${page.excerpt}`,
+          source: `Confluence — ${page.title}`,
+          timestamp: new Date().toISOString(),
+        });
+      }
+    });
+    setSelectedConfluencePages(new Set());
+  };
+
+  const handleImportJira = () => {
+    selectedJiraIssues.forEach((issueId) => {
+      const issue = liveJiraIssues.find((p) => p.id === issueId);
+      if (issue) {
+        addIngestedContent({
+          id: generateId(),
+          type: 'jira',
+          name: issue.title,
+          content: `Title: ${issue.title}\nStatus: ${issue.status}\n\n${issue.description}`,
+          source: `Jira — ${issue.title}`,
+          timestamp: new Date().toISOString(),
+        });
+      }
+    });
+    setSelectedJiraIssues(new Set());
   };
 
   const handleAddTranscript = () => {
@@ -727,6 +862,116 @@ export default function IngestPanel({ onContinue }: IngestPanelProps) {
                   className="w-full py-2.5 text-sm font-medium text-white bg-gradient-to-r from-indigo-600 to-violet-600 rounded-lg hover:from-indigo-700 hover:to-violet-700 disabled:opacity-50 transition-all"
                 >
                   Import Selected ({selectedChannels.size} channel{selectedChannels.size !== 1 ? 's' : ''})
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* CONFLUENCE TAB */}
+        {activeTab === 'confluence' && (
+          <div className="space-y-4">
+            {!confluenceConnected ? (
+              <div className="text-center py-12">
+                <BookOpen className="w-12 h-12 mx-auto text-gray-300 dark:text-gray-600 mb-4" />
+                <button
+                  onClick={handleConnectConfluence}
+                  disabled={isConnectingConfluence}
+                  className="px-6 py-2.5 text-sm font-medium text-white bg-gradient-to-r from-cyan-600 to-blue-600 rounded-lg hover:from-cyan-700 hover:to-blue-700 transition-all disabled:opacity-50"
+                >
+                  {isConnectingConfluence ? 'Connecting...' : 'Connect Confluence'}
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="space-y-3">
+                  {liveConfluencePages.map((page) => (
+                    <div
+                      key={page.id}
+                      className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden flex items-start p-3 gap-3"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedConfluencePages.has(page.id)}
+                        onChange={() => {
+                          setSelectedConfluencePages((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(page.id)) next.delete(page.id);
+                            else next.add(page.id);
+                            return next;
+                          });
+                        }}
+                        className="rounded border-gray-300 dark:border-gray-600 text-indigo-600 mt-1"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <span className="text-xs font-semibold text-gray-900 dark:text-white block">{page.title}</span>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 line-clamp-2">{page.excerpt}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <button
+                  onClick={handleImportConfluence}
+                  disabled={selectedConfluencePages.size === 0}
+                  className="w-full py-2.5 text-sm font-medium text-white bg-gradient-to-r from-cyan-600 to-blue-600 rounded-lg hover:from-cyan-700 hover:to-blue-700 disabled:opacity-50 transition-all"
+                >
+                  Import Selected ({selectedConfluencePages.size} page{selectedConfluencePages.size !== 1 ? 's' : ''})
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* JIRA TAB */}
+        {activeTab === 'jira' && (
+          <div className="space-y-4">
+            {!jiraConnected ? (
+              <div className="text-center py-12">
+                <Kanban className="w-12 h-12 mx-auto text-gray-300 dark:text-gray-600 mb-4" />
+                <button
+                  onClick={handleConnectJira}
+                  disabled={isConnectingJira}
+                  className="px-6 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-all disabled:opacity-50"
+                >
+                  {isConnectingJira ? 'Connecting...' : 'Connect Jira'}
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="space-y-3">
+                  {liveJiraIssues.map((issue) => (
+                    <div
+                      key={issue.id}
+                      className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden flex items-start p-3 gap-3"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedJiraIssues.has(issue.id)}
+                        onChange={() => {
+                          setSelectedJiraIssues((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(issue.id)) next.delete(issue.id);
+                            else next.add(issue.id);
+                            return next;
+                          });
+                        }}
+                        className="rounded border-gray-300 dark:border-gray-600 text-indigo-600 mt-1"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <span className="text-xs font-semibold text-gray-900 dark:text-white block">{issue.id}: {issue.title}</span>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 line-clamp-2">{issue.description}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <button
+                  onClick={handleImportJira}
+                  disabled={selectedJiraIssues.size === 0}
+                  className="w-full py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-all"
+                >
+                  Import Selected ({selectedJiraIssues.size} issue{selectedJiraIssues.size !== 1 ? 's' : ''})
                 </button>
               </div>
             )}

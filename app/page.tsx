@@ -423,10 +423,12 @@ export default function LandingPage() {
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
           <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6">
-              <Sparkles className="h-5 w-5 text-white" />
-            </div>
-            <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-xl font-bold text-transparent dark:from-indigo-400 dark:to-violet-400">
+            <img 
+              src="/logo.png" 
+              alt="SpecIQ Logo" 
+              className="h-10 w-10 object-contain transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3 rounded-lg"
+            />
+            <span className="text-xl font-bold text-gray-900 dark:text-white">
               SpecIQ
             </span>
           </Link>

@@ -56,10 +56,9 @@ async function extractPDFText(file: File): Promise<string> {
   const arrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
 
-  // pdf-parse v2.x exports a PDFParse class (not a default function)
-  const { PDFParse } = await import('pdf-parse');
-  const parser = new PDFParse({ data: buffer });
-  const result = await parser.getText();
+  // use pdf-parse 1.1.1 direct library import to avoid index.js buggy isDebugMode
+  const pdfParse = require('pdf-parse/lib/pdf-parse.js');
+  const result = await pdfParse(buffer);
 
   const text: string = result.text ?? '';
 
@@ -69,7 +68,6 @@ async function extractPDFText(file: File): Promise<string> {
     );
   }
 
-  await parser.destroy();
   return text;
 }
 

@@ -72,6 +72,20 @@ export default function BRDGenerator({ onReset }: { onReset: () => void }) {
           };
         }
         setGeneratedBRD(data);
+        
+        // Auto-save the BRD immediately after generation
+        if (user) {
+          try {
+            await saveBRD(user.uid, data);
+            await logActivity(user.uid, {
+              type: 'brd_generated',
+              description: `Generated BRD: ${data.projectName}`,
+            });
+          } catch (saveErr) {
+            console.error('Failed to auto-save BRD:', saveErr);
+          }
+        }
+        
       } catch (err: any) {
         setError(err.message || 'An error occurred during generation');
       } finally {

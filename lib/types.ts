@@ -14,6 +14,8 @@ export interface User {
     integrations?: {
       gmail?: boolean;
       slack?: boolean;
+      jira?: boolean;
+      confluence?: boolean;
     };
   };
 }
@@ -70,7 +72,7 @@ export interface BRDMetadata {
 
 export interface IngestedContent {
   id: string;
-  type: 'file' | 'paste' | 'gmail' | 'slack' | 'transcript';
+  type: 'file' | 'paste' | 'gmail' | 'slack' | 'jira' | 'confluence' | 'transcript';
   name: string;
   content: string;
   source: string;

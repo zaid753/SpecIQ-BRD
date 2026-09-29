@@ -11,7 +11,8 @@ import {
   Settings,
   ChevronLeft,
   ChevronRight,
-  LogOut
+  LogOut,
+  Sparkles
 } from 'lucide-react';
 import { useAuthContext } from '@/lib/auth-context';
 import { cn } from '@/lib/utils';
@@ -56,10 +57,10 @@ export default function Sidebar() {
           <img 
             src="/logo.png" 
             alt="SpecIQ Logo" 
-            className="w-10 h-10 flex-shrink-0 object-contain drop-shadow-md"
+            className="w-10 h-10 flex-shrink-0 object-contain drop-shadow-md rounded-xl"
           />
           {!collapsed && (
-            <span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-gray-900 to-gray-600 dark:from-white dark:to-gray-300 whitespace-nowrap tracking-tight">
+            <span className="text-xl font-bold text-gray-900 dark:text-white whitespace-nowrap tracking-tight">
               SpecIQ
             </span>
           )}

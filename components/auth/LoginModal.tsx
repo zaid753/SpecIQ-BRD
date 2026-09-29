@@ -219,7 +219,8 @@ export default function LoginModal() {
         </button>
 
         {/* Header */}
-        <div className="px-8 pt-8 pb-4 text-center">
+        <div className="px-8 pt-8 pb-4 text-center flex flex-col items-center">
+          <img src="/logo.png" alt="SpecIQ Logo" className="h-12 w-12 mb-3" />
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
             Welcome to SpecIQ
           </h2>

@@ -1,22 +1,11 @@
 const fs = require('fs');
+const env = fs.readFileSync('.env.local', 'utf-8');
+const match = env.match(/GEMINI_API_KEY=(.*)/);
+const key = match ? match[1].trim() : '';
 
-const envFile = fs.readFileSync('.env.local', 'utf8');
-const match = envFile.match(/NEXT_PUBLIC_GEMINI_API_KEY=(.*)/) || envFile.match(/GEMINI_API_KEY=(.*)/);
-const apiKey = match ? match[1].trim() : null;
-
-if (!apiKey) {
-  console.log("No API key found");
-  process.exit(1);
-}
-
-async function run() {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`;
-  const res = await fetch(url);
-  const data = await res.json();
-  if (data.models) {
-    console.log(JSON.stringify(data.models.map(m => m.name), null, 2));
-  } else {
-    console.log("Error:", data);
-  }
-}
-run();
+fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${key}`)
+  .then(res => res.json())
+  .then(data => {
+    console.log(data.models.map(m => m.name).join('\n'));
+  })
+  .catch(console.error);
